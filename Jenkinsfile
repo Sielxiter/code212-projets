@@ -18,7 +18,7 @@ pipeline {
             }
             post {
                 always {
-                    junit testResults: 'target/surefire-reports/TEST-*.xml'
+                    junit testResults: 'target/surefire-reports/TEST-*.xml,target/failsafe-reports/TEST-*.xml'
                 }
             }
         }
