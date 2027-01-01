@@ -1,0 +1,20 @@
+{
+  "mode": "simulation locale",
+  "duree_s": 20,
+  "seuil_p95_ms": 150,
+  "seuil_erreurs": 0.01,
+  "minimum": 200,
+  "stable": {
+    "requetes": 400,
+    "erreurs": 0,
+    "p50_ms": 13.1,
+    "p95_ms": 21.6
+  },
+  "candidat": {
+    "requetes": 400,
+    "erreurs": 0,
+    "p50_ms": 315.3,
+    "p95_ms": 323.4
+  },
+  "decision": "INTERROMPRE"
+}
