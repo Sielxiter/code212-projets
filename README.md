@@ -5,7 +5,7 @@ Groupe : Abdellah Aissane, Hanane Achoukri, Salma Aabar.
 
 ## Branches
 - `main` : squelette du projet (structure, signatures, pipeline minimal)
-- `projet-complet` : code complet des six chantiers
+- `Abdellah` : code complet des six chantiers
 
 ## Structure
 - `src/main/java` : modèle, états et service
