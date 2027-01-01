@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: code212-projets
+  labels: {app: code212-projets}
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: code212-projets}
+  template:
+    metadata:
+      labels: {app: code212-projets}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: application
+          # Toujours un digest, jamais une étiquette : modifié par scripts/declarer_image.sh
+          image: localhost:5000/code212-projets@sha256:bde7d3ffcde1699bf997b8734bcf6759e13c04ed57f09ee2f26e5ce32414f3f7
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - {name: DB_URL, value: "jdbc:postgresql://postgres:5432/recette"}
+          envFrom:
+            - secretRef: {name: base-recette}   # DB_USER et DB_PASSWORD, créé dans le cluster
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: http}   # une panne de la base ne doit pas redémarrer l'application
+            initialDelaySeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {memory: 256Mi}

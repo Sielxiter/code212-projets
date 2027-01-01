@@ -1,0 +1,26 @@
+# Remplace le Deployment de recette (même image, mêmes variables) quand Argo Rollouts est installé.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: code212-projets
+spec:
+  replicas: 10
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: code212-projets
+    scaleDown: onsuccess
+  selector:
+    matchLabels: {app: code212-projets}
+  strategy:
+    canary:
+      steps:
+        - setWeight: 10   # 1 pod sur 10, donc environ 10 % du trafic
+        - analysis:
+            templates:
+              - templateName: latence-p95
+            args:
+              - name: empreinte
+                valueFrom: {podTemplateHashValue: Latest}
+        - setWeight: 50
+        - pause: {duration: 1m}

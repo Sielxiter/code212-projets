@@ -1,0 +1,28 @@
+# Suppose que Prometheus ajoute l'étiquette rollouts_pod_template_hash aux métriques des pods.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: latence-p95
+spec:
+  args:
+    - name: empreinte
+  metrics:
+    - name: requetes
+      initialDelay: 1m
+      successCondition: len(result) > 0 && result[0] >= 200
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring:9090
+          query: sum(increase(code212_requete_secondes_count{rollouts_pod_template_hash="{{args.empreinte}}"}[1m]))
+    - name: p95
+      initialDelay: 1m
+      interval: 20s
+      count: 3
+      failureLimit: 0
+      successCondition: len(result) > 0 && result[0] <= 0.15
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring:9090
+          query: |
+            histogram_quantile(0.95, sum by (le) (rate(
+              code212_requete_secondes_bucket{rollouts_pod_template_hash="{{args.empreinte}}"}[1m])))
