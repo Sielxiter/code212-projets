@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""SBOM CycloneDX du dossier target/app. Périmètre : JAR et bibliothèques Java, sans l'image de base."""
+import hashlib, json, pathlib, sys, zipfile
+
+dossier, commit, sortie = pathlib.Path(sys.argv[1]), sys.argv[2], pathlib.Path(sys.argv[3])
+
+
+def version(jar):
+    with zipfile.ZipFile(jar) as archive:
+        if "META-INF/MANIFEST.MF" in archive.namelist():
+            for ligne in archive.read("META-INF/MANIFEST.MF").decode().splitlines():
+                cle, _, valeur = ligne.partition(": ")
+                if cle in ("Implementation-Version", "Bundle-Version"):
+                    return valeur
+    return "inconnue"
+
+
+def composant(jar, type_):
+    return {"type": type_, "name": jar.stem, "version": version(jar),
+            "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(jar.read_bytes()).hexdigest()}]}
+
+
+principal = composant(dossier / "code212-projets.jar", "application")
+principal["version"] = commit
+sbom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
+        "metadata": {"component": principal,
+                     "properties": [{"name": "perimetre", "value": "JAR et bibliothèques Java, hors image de base"}]},
+        "components": [composant(jar, "library") for jar in sorted((dossier / "lib").glob("*.jar"))]}
+sortie.write_text(json.dumps(sbom, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+print(f"SBOM : {len(sbom['components'])} bibliothèques")
