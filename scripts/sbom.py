@@ -15,13 +15,31 @@ def version(jar):
     return "inconnue"
 
 
+def coordonnees(jar):
+    """Groupe, artefact et version Maven, quand le JAR embarque son pom.properties."""
+    with zipfile.ZipFile(jar) as archive:
+        fichiers = [n for n in archive.namelist() if n.startswith("META-INF/maven/") and n.endswith("/pom.properties")]
+        if len(fichiers) != 1:
+            return None
+        lignes = archive.read(fichiers[0]).decode().splitlines()
+    champs = dict(ligne.split("=", 1) for ligne in lignes if "=" in ligne and not ligne.startswith("#"))
+    return champs["groupId"], champs["artifactId"], champs["version"]
+
+
 def composant(jar, type_):
-    return {"type": type_, "name": jar.stem, "version": version(jar),
-            "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(jar.read_bytes()).hexdigest()}]}
+    resultat = {"type": type_, "name": jar.stem, "version": version(jar),
+                "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(jar.read_bytes()).hexdigest()}]}
+    maven = coordonnees(jar)
+    if maven:
+        groupe, artefact, numero = maven
+        resultat |= {"group": groupe, "name": artefact, "version": numero,
+                     "purl": f"pkg:maven/{groupe}/{artefact}@{numero}"}
+    return resultat
 
 
 principal = composant(dossier / "code212-projets.jar", "application")
 principal["version"] = commit
+principal.pop("purl", None)  # non publié dans un dépôt Maven : identifié par son commit
 sbom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
         "metadata": {"component": principal,
                      "properties": [{"name": "perimetre", "value": "JAR et bibliothèques Java, hors image de base"}]},
