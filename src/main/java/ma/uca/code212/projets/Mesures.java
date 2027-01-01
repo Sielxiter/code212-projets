@@ -30,7 +30,7 @@ final class Mesures {
                 .append(compteurs[i]).append('\n');
         }
         return texte.append("code212_requete_secondes_bucket{le=\"+Inf\"} ").append(total)
-            .append(String.format(Locale.ROOT, "%ncode212_requete_secondes_sum %.6f%n", somme))
+            .append(String.format(Locale.ROOT, "\ncode212_requete_secondes_sum %.6f\n", somme))
             .append("code212_requete_secondes_count ").append(total)
             .append("\n# TYPE code212_erreurs_total counter\ncode212_erreurs_total ").append(erreurs)
             .append('\n').toString();
