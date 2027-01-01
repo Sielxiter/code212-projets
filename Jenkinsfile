@@ -44,7 +44,7 @@ pipeline {
 
         stage('Contrôle avant promotion') {
             steps {
-                sh 'python3 scripts/provenance.py verifier securite/provenance.pub "$COMMIT_SHA" "$(cat target/image.txt)" target/provenance.json'
+                sh 'python3 scripts/provenance.py verifier securite/provenance.pub "$COMMIT_SHA" "$(cat target/image.txt)" target/provenance.json target/sbom.json'
                 // Modification Git proposée, à intégrer par une personne après la recette
                 sh 'scripts/declarer_image.sh "$(cat target/image.txt)" && git diff -- deploiement > target/gitops.patch'
                 archiveArtifacts artifacts: 'target/gitops.patch'

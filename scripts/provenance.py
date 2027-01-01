@@ -2,7 +2,7 @@
 """Manifeste de provenance signé (Ed25519) : lie commit, build et digest de l'image.
 
 creer    CLE_PRIVEE COMMIT BUILD IMAGE@DIGEST SBOM SORTIE
-verifier CLE_PUBLIQUE COMMIT IMAGE@DIGEST MANIFESTE   (code 1 si refus)
+verifier CLE_PUBLIQUE COMMIT IMAGE@DIGEST MANIFESTE SBOM   (code 1 si refus)
 """
 import hashlib, json, pathlib, subprocess, sys
 
@@ -21,7 +21,7 @@ def creer(cle, commit, build, image, sbom, sortie):
     print(f"Provenance signée : commit {commit[:7]}, build {build}, {digest}")
 
 
-def verifier(cle, commit, image, manifeste):
+def verifier(cle, commit, image, manifeste, sbom):
     refus = []
     if not openssl("-verify", "-pubin", "-inkey", cle, "-in", manifeste, "-sigfile", manifeste + ".sig"):
         refus.append("signature invalide")
@@ -31,6 +31,8 @@ def verifier(cle, commit, image, manifeste):
         refus.append(f"commit attesté {contenu['commit'][:7]}, attendu {commit[:7]}")
     if contenu["digest"] != digest:
         refus.append(f"digest attesté {contenu['digest'][:19]}…, présenté {digest[:19]}…")
+    if contenu["sbomSha256"] != hashlib.sha256(pathlib.Path(sbom).read_bytes()).hexdigest():
+        refus.append("SBOM différent de celui attesté")
     # L'image est relue dans le registre : son étiquette doit porter le même commit
     subprocess.run(["docker", "pull", "-q", image], check=True, stdout=subprocess.DEVNULL)
     revision = subprocess.run(
