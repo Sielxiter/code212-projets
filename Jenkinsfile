@@ -19,6 +19,7 @@ pipeline {
             post {
                 always {
                     junit testResults: 'target/surefire-reports/TEST-*.xml,target/failsafe-reports/TEST-*.xml'
+                    archiveArtifacts artifacts: 'target/pacts/*.json', allowEmptyArchive: true
                 }
             }
         }
