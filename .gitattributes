@@ -1,0 +1,4 @@
+# Bash, les manifestes lus par sed et les scripts a shebang exigent LF, meme dans un clone Windows
+*.sh   text eol=lf
+*.py   text eol=lf
+*.yaml text eol=lf

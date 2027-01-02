@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/VOTRE_COMPTE/VOTRE_DEPOT.git
+    repoURL: https://github.com/Sielxiter/code212-projets.git
     targetRevision: main
     path: deploiement/recette
   destination:

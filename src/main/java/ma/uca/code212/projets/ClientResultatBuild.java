@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.function.Predicate;
 
 /** Adaptateur consommateur : lit le résultat d'un build auprès du fournisseur HTTP. */
 public final class ClientResultatBuild {
@@ -27,13 +28,22 @@ public final class ClientResultatBuild {
             throw new IOException("Statut HTTP " + reponse.statusCode());
         }
         JsonNode corps = json.readTree(reponse.body());
-        return new ResultatBuild(champ(corps, "commit").textValue(),
-            champ(corps, "buildNumber").intValue(), champ(corps, "passed").booleanValue());
+        var resultat = new ResultatBuild(champ(corps, "commit", JsonNode::isTextual).textValue(),
+            champ(corps, "buildNumber", JsonNode::isInt).intValue(),
+            champ(corps, "passed", JsonNode::isBoolean).booleanValue());
+        if (resultat.buildNumber() != numero) {
+            throw new IOException("Build " + resultat.buildNumber() + " reçu, " + numero + " demandé");
+        }
+        return resultat;
     }
 
-    private static JsonNode champ(JsonNode corps, String nom) throws IOException {
+    /** Un type inattendu est refusé : Jackson le convertirait sinon en 0, false ou null sans erreur. */
+    private static JsonNode champ(JsonNode corps, String nom, Predicate<JsonNode> type) throws IOException {
         if (!corps.hasNonNull(nom)) {
             throw new IOException("Champ absent : " + nom);
+        }
+        if (!type.test(corps.get(nom))) {
+            throw new IOException("Type inattendu : " + nom);
         }
         return corps.get(nom);
     }
